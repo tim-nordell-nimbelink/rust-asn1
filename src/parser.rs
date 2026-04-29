@@ -1,5 +1,6 @@
 use crate::types::{Asn1Readable, SimpleAsn1Readable, Tlv};
 use crate::Tag;
+use crate::TagClass;
 use core::fmt;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
@@ -348,10 +349,36 @@ impl<'a> Parser<'a> {
         parse_single(tlv.data())
     }
 
+    /// This is an alias for `read_element::<Explicit<T, tag>>` for use when
+    /// the tag is not known at compile time.
+    pub fn read_explicit_element_with_class<T: Asn1Readable<'a>>(&mut self, tag: u32, class: TagClass) -> ParseResult<T> {
+        let expected_tag = crate::explicit_tag_with_class(tag, class);
+        let tlv = self.read_tlv()?;
+        if tlv.tag != expected_tag {
+            return Err(ParseError::new(ParseErrorKind::UnexpectedTag {
+                actual: tlv.tag,
+            }));
+        }
+        parse_single(tlv.data())
+    }
+
     /// This is an alias for `read_element::<Implicit<T, tag>>` for use when
     /// the tag is not known at compile time.
     pub fn read_implicit_element<T: SimpleAsn1Readable<'a>>(&mut self, tag: u32) -> ParseResult<T> {
         let expected_tag = crate::implicit_tag(tag, T::TAG);
+        let tlv = self.read_tlv()?;
+        if tlv.tag != expected_tag {
+            return Err(ParseError::new(ParseErrorKind::UnexpectedTag {
+                actual: tlv.tag,
+            }));
+        }
+        T::parse_data(tlv.data())
+    }
+
+    /// This is an alias for `read_element::<Implicit<T, tag>>` for use when
+    /// the tag is not known at compile time.
+    pub fn read_implicit_element_with_class<T: SimpleAsn1Readable<'a>>(&mut self, tag: u32, class: TagClass) -> ParseResult<T> {
+        let expected_tag = crate::implicit_tag_with_class(tag, class, T::TAG);
         let tlv = self.read_tlv()?;
         if tlv.tag != expected_tag {
             return Err(ParseError::new(ParseErrorKind::UnexpectedTag {

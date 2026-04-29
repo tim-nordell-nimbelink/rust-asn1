@@ -1,3 +1,4 @@
+use crate::tag::TagClass;
 use crate::types::{Asn1Writable, SimpleAsn1Writable};
 use crate::Tag;
 #[cfg(not(feature = "std"))]
@@ -197,6 +198,19 @@ impl Writer<'_> {
         })
     }
 
+    /// This is an alias for `write_element::<Explicit<T, tag>>`.
+    pub fn write_explicit_element_with_class<T: Asn1Writable>(
+        &mut self,
+        val: &T,
+        tag: u32,
+        class: TagClass
+    ) -> Result<(), T::Error> {
+        let tag = crate::explicit_tag_with_class(tag, class);
+        self.write_tlv(tag, val.encoded_length(), |dest| {
+            Writer::new(dest).write_element(val)
+        })
+    }
+
     /// This is an alias for `write_element::<Implicit<T, tag>>`.
     pub fn write_implicit_element<T: SimpleAsn1Writable>(
         &mut self,
@@ -204,6 +218,17 @@ impl Writer<'_> {
         tag: u32,
     ) -> Result<(), T::Error> {
         let tag = crate::implicit_tag(tag, T::TAG);
+        self.write_tlv(tag, val.data_length(), |dest| val.write_data(dest))
+    }
+
+    /// This is an alias for `write_element::<Implicit<T, tag>>`.
+    pub fn write_implicit_element_with_class<T: SimpleAsn1Writable>(
+        &mut self,
+        val: &T,
+        tag: u32,
+        class: TagClass,
+    ) -> Result<(), T::Error> {
+        let tag = crate::implicit_tag_with_class(tag, class, T::TAG);
         self.write_tlv(tag, val.data_length(), |dest| val.write_data(dest))
     }
 }

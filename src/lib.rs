@@ -156,6 +156,7 @@ pub use crate::parser::{
     parse, parse_single, strip_tlv, ParseError, ParseErrorKind, ParseLocation, ParseResult, Parser,
 };
 pub use crate::tag::Tag;
+pub use crate::tag::TagClass;
 pub use crate::types::{
     Asn1DefinedByReadable, Asn1DefinedByWritable, Asn1Readable, Asn1Writable, BMPString, BigInt,
     BigUint, Choice1, Choice2, Choice3, DateTime, DefinedByMarker, Enumerated, Explicit,
@@ -202,8 +203,26 @@ pub const fn implicit_tag(tag: u32, inner_tag: Tag) -> Tag {
 /// This API is public so that it may be used from macros, but should not be
 /// considered a part of the supported API surface.
 #[doc(hidden)]
+pub const fn implicit_tag_with_class(tag: u32, class: TagClass, inner_tag: Tag) -> Tag {
+    Tag::new(
+        tag,
+        class,
+        inner_tag.is_constructed(),
+    )
+}
+
+/// This API is public so that it may be used from macros, but should not be
+/// considered a part of the supported API surface.
+#[doc(hidden)]
 pub const fn explicit_tag(tag: u32) -> Tag {
     Tag::new(tag, tag::TagClass::ContextSpecific, true)
+}
+
+/// This API is public so that it may be used from macros, but should not be
+/// considered a part of the supported API surface.
+#[doc(hidden)]
+pub const fn explicit_tag_with_class(tag: u32, class: TagClass) -> Tag {
+    Tag::new(tag, class, true)
 }
 
 /// Utility for use in `asn1_derive`. Not considered part of the public API.
